@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="zh-Hant">
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task; media-src 'self' blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Slouch Buddy · 3D 姿態實驗室</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f7f3;color:#193638;font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;font-variant-numeric:tabular-nums}
@@ -28,10 +30,56 @@ button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visib
 @media(max-width:840px){.live .scene{min-height:310px;height:38vh}.live article{width:100%}#manual{padding:10px}#sliders{gap:4px 12px}#sliders label{font-size:12px}#modes button{padding:7px 9px;font-size:13px}#plans button{padding:8px 6px;grid-template-columns:60px 1fr 40px 52px}.live .bottom .hint{display:none}.live .bottom{justify-content:flex-end}#sliders input{height:25px}#presets button{min-height:33px}}
 #mini{display:none}
 @media(max-width:840px){#mini{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}#mini button{padding:4px 0;font-size:11px;line-height:1.45}#mini strong,#mini span{display:block}#mini strong{font-size:14px}#manual{padding-top:7px}}
+#camBox,#judge{background:white;border:1px solid #dae3dd;border-radius:16px;padding:14px 17px;margin-bottom:12px}
+#judge{margin-top:12px}#judge p,#camBox p{margin:6px 0}.camrow select{max-width:min(100%,250px);width:auto;margin:0}.camrow{flex-wrap:wrap}
+#onCam,#markYes{background:#165e54;color:white}button:disabled,select:disabled{opacity:.52;cursor:default}
+#camMsg,#judgeMsg{color:#12675a}#camMsg[data-error=true],#judgeMsg[data-error=true]{color:#a23e16}
+#feed{position:absolute;bottom:58px;right:10px;width:min(36%,260px);border:2px solid white;border-radius:12px;overflow:hidden;background:#153a39;pointer-events:none;box-shadow:0 3px 20px #143a3922}
+#feed video,#feed canvas{width:100%;display:block;transform:scaleX(-1)}
+#feed canvas{position:absolute;inset:0;height:100%}#feed small{position:absolute;bottom:0;left:0;right:0;background:#123a3ccd;color:white;padding:4px;text-align:center;font-size:11px}
+.camera .scene{min-height:410px}.camera article{min-width:0}.camera .grid{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr)}
+.camera #judge{margin:0;border:none;border-top:1px solid #dae3dd;border-radius:0}
+#trialBanner{position:absolute;top:16%;left:50%;transform:translateX(-50%);font-weight:600;font-size:18px;color:white;background:#144942;padding:9px 16px;white-space:nowrap;border-radius:12px;pointer-events:none}
+.judgebar{margin:10px 0}.scorewrap{overflow:auto}#judge table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap;text-align:right}#judge th,#judge td{padding:7px 5px;border-bottom:1px solid #dfebe7}#judge th:first-child,#judge td:first-child{text-align:left}#judge th{background:#edf5f2}
+#scope{overflow-wrap:anywhere}#judge .line{flex-wrap:wrap}#labelCount{flex:1;min-width:140px}
+.blind #status,.blind #plans,.blind #plot,.blind #result,.blind #event,.blind #sensors,.blind #scorePanel,.pending #plans,.pending #plot,.pending #result,.pending #event,.pending #sensors,.pending #goal{display:none}
+.pending section:before,.blind section:before{display:block;padding:12px;background:#edf5f2;border-radius:10px;margin-bottom:12px;content:"等待有效的校正與追蹤資料"} .blind section:before{content:"測試中，預測暫時隱藏"}
+@media(max-width:840px){.camera .grid{grid-template-columns:minmax(0,1fr)}.camera .scene{min-height:335px}#camBox,#judge{padding:10px}#camBox .row,.judgebar{gap:6px}#judge button,#camBox button,#framing{font-size:13px;padding:7px 9px}#judge table{font-size:12px}#feed{width:36%}#modes button{padding:7px 8px}.camera .bottom .hint{display:none}.camera .bottom{justify-content:flex-end}}
+
+.pending section,.blind section{align-self:start}.camera #view{touch-action:none}.pending #plot,.blind #plot{width:100%}.camera #camMsg{font-size:13px}
+
 </style>
 <main>
-<header><div class="row"><div class="logo"><svg width="27" height="27" viewBox="0 0 30 30"><path stroke="#a0f3d4" stroke-width="2.5" fill="none" d="M12 5Q24 12 14 19Q11 23 16 27"/><circle cx="12" cy="5" r="3" fill="#ffb773"/><circle cx="15" cy="25" r="3" fill="#f2faf6"/></svg></div><div><h1>Slouch Buddy</h1><small>3D 姿態實驗室　/　IC417</small></div></div><small>3D 人體模型　·　離線模擬　·　20 Hz</small></header>
-<div id="modes" role="group" aria-label="操作模式"><button id="playback" aria-pressed="true">動作播放</button><button id="custom" aria-pressed="false">自己調姿勢</button><button id="capture" aria-pressed="false">真人動捕</button></div>
+<header><div class="row"><div class="logo"><svg width="27" height="27" viewBox="0 0 30 30"><path stroke="#a0f3d4" stroke-width="2.5" fill="none" d="M12 5Q24 12 14 19Q11 23 16 27"/><circle cx="12" cy="5" r="3" fill="#ffb773"/><circle cx="15" cy="25" r="3" fill="#f2faf6"/></svg></div><div><h1>Slouch Buddy</h1><small>3D 姿態實驗室　/　IC417</small></div></div><small>3D 人體模型　·　姿態模擬　·　20 Hz</small></header>
+<div id="modes" role="group" aria-label="操作模式"><button id="playback" aria-pressed="true">動作播放</button><button id="custom" aria-pressed="false">自己調姿勢</button><button id="capture" aria-pressed="false">真人動捕</button><button id="camera" aria-pressed="false">鏡頭實測</button></div>
+<div id="camBox" hidden>
+<div class="row camrow">
+<button id="onCam">開啟鏡頭</button><button id="offCam" disabled>停止鏡頭</button>
+<select id="device" aria-label="攝影機來源" hidden></select>
+<select id="framing" aria-label="鏡頭取景"><option value="upper">桌前近景 · 頭肩</option><option value="torso">退後入鏡 · 頭肩髖</option></select>
+<button id="zeroCam" disabled>坐直校正 2 秒</button>
+<strong id="camMsg" role="status">尚未開啟</strong>
+</div>
+<p class="hint" id="guide"></p>
+<p class="hint">開啟時從 Google 下載姿勢模型。影像在本機處理，不錄影、不上傳、不開麥克風。離開此模式或切到背景會停止鏡頭。<a href="https://developers.google.com/edge/mediapipe/solutions/privacy" rel="noopener" target="_blank">MediaPipe 隱私說明</a></p>
+</div>
+<div id="judge" hidden>
+<div class="line"><h2>預期姿勢標註</h2><small id="scope"></small></div>
+<div id="camTest" hidden>
+<p>先選預期姿勢，倒數 3 秒後維持 8 秒。測試時隱藏預測，結束後再比較。若沒做到，可刪除該次。</p>
+</div>
+<div id="clipTest" hidden>
+<p>拖動播放軸，分別標出同一姿勢的開始與結束。跳過轉換中、看不清楚的部分。</p>
+<div class="row"><button id="markStart">設起點</button><button id="markEnd">設終點</button><span id="rangeText"></span></div>
+</div>
+<div class="row judgebar"><button id="markNo">預期不駝背</button><button id="markYes">預期駝背</button><button id="cancelTrial" hidden>取消測試</button><strong id="judgeMsg" role="status"></strong></div>
+<div id="scorePanel">
+<div class="scorewrap"><table><thead><tr><th>模擬方案</th><th>姿勢準確率</th><th>誤報率</th><th>漏報率</th><th>提醒符合</th><th>無效段</th></tr></thead><tbody id="scoreRows"></tbody></table></div>
+<p class="hint">以人工標註為參考。模擬每秒 20 幀，以 40% 分類，誤報率以正常幀、漏報率以駝背幀為分母。提醒另按片段計分，至少 6 秒且最後 1 秒有過半時間處於提醒狀態才算有提醒。校正失敗另列，未標註和追蹤中斷不計。</p>
+<div class="row"><button id="undoScore">撤銷上一段</button><button id="saveScore">匯出 CSV</button><small id="labelCount"></small></div>
+</div>
+</div>
+
 <nav id="clipList" aria-label="動捕素材" hidden></nav>
 <p hidden id="credits" class="hint"><a href="https://mocap.cs.cmu.edu/" target="_blank" rel="noopener">CMU Graphics Lab</a> · NSF #0196217　<a href="https://github.com/una-dinosauria/cmu-mocap/blob/master/READMEFIRST.txt" target="_blank" rel="noopener">Bruce Hahne / cgspeed BVH</a>　<span id="source"></span><br>真人軌跡經骨架轉換，移除移動路徑與整體朝向。感測器與背心為模擬，素材未標註駝背。片長不足 5 秒時無法觸發首次提醒。</p>
 <nav aria-label="模擬動作" id="actions"></nav>
@@ -39,6 +87,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visib
 <article>
 <div class="scene">
 <canvas id="view" tabindex="0" aria-label="三維姿態模型，可拖曳或用方向鍵旋轉視角"></canvas>
+<div id="feed" hidden><video id="cameraVideo" muted playsinline></video><canvas id="overlay"></canvas><small id="tracking"></small></div>
+<div id="trialBanner" hidden></div>
 <div class="top"><span class="tag" id="status"></span><div class="row"><button id="back">背面</button><button id="side">側面</button><button id="home">重設視角</button></div></div>
 <div class="bottom"><span class="hint">拖曳旋轉 · 滾輪縮放</span><div class="row"><button id="xray" aria-pressed="false">脊椎透視</button><button id="minus" aria-label="縮小">−</button><button id="plus" aria-label="放大">＋</button></div></div>
 </div>
@@ -50,7 +100,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visib
 <p class="hint" id="sync">前兩項連動骨盆、腰椎與胸椎。手調任一部位可自由分配角度。</p>
 </div>
 <div class="timeline" id="timeline"><div class="row"><button id="play">▶ 播放</button><input id="seek" aria-label="動作時間" type="range" value="0" min="0" step="1"><span id="clock"></span><button id="speed">1×</button></div></div>
-</article>
+<div id="cameraDock"></div></article>
 <section>
 <div class="row">
 <label>背心貼合度<select id="fit"><option value="snug">緊密</option><option selected value="normal">一般</option><option value="loose">寬鬆</option></select></label>
@@ -68,7 +118,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visib
 <p id="result"></p>
 <p class="hint" style="margin-top:6px">達 40% 持續 5 秒觸發提醒，回到 20% 以下（含）復位。校正失敗時停用提醒。</p>
 </section></div>
-<footer>動作來源依模式為參數模型、手調姿勢或 CMU 動捕。衣料滑移與雜訊均為假設，結果不代表真人穿戴效果。感測器標記為設計位置，頭部為示意，四肢在動捕模式依原始骨段方向重建。角度為模擬 IMU 濾波估值，Flex 顯示 ADC 讀值。</footer>
+<div id="clipDock"></div><footer>動作來源依模式為參數模型、手調姿勢、鏡頭推估或 CMU 動捕。衣料滑移與雜訊均為假設，結果不代表真人穿戴效果。感測器標記為設計位置，頭部為示意，CMU 模式依原始骨段方向重建四肢。鏡頭模式以坐姿呈現，手臂可見時跟隨動作。角度為模擬 IMU 濾波估值，Flex 顯示 ADC 讀值。　<a href="./vision/LICENSE">MediaPipe 授權</a> · <a href="./vision/NOTICE">第三方聲明</a></footer>
 </main>
 <script>
 const core={};
@@ -237,7 +287,11 @@ Object.assign(core,{RAD,spineCurve,solveSpine})})();
 const { spineCurve, RAD }=core;
 const { P, rngFor }=core;
 
+// flex2r：腰部 Flex 翻面，量腰椎前凸變平。配合偵測器 fusion 'any'（任一條超過門檻）。
+// 3D 畫面讀 CONFIGS（原本四種）；批次評分讀 ALL_CONFIGS。
 const CONFIGS = ['flex1', 'flex2', 'imu1', 'imu2']
+const ALL_CONFIGS = ['flex1', 'flex2', 'flex2r', 'imu1', 'imu2']
+const FUSION = { flex2r: 'any' }
 const { flex, imu, cloth } = P
 const maxRaw = 2 ** flex.bits - 1
 const resistance = raw => flex.dividerOhm * (maxRaw / raw - 1)
@@ -281,7 +335,7 @@ function dot(A, i, B, j) {
   return A[i] * B[j] + A[i + 3] * B[j + 3] + A[i + 6] * B[j + 6]
 }
 
-function flexSensor(curve, mount, upper, seed, scale) {
+function flexSensor(curve, mount, upper, seed, scale, facing = 1) {
   const center = curve.arc(upper ? flex.upperCenter : flex.lowerCenter)
   const noise = noiseFor(seed, upper ? 'flex-upper' : 'flex-lower')
   const mid = [], start = [], end = []
@@ -297,7 +351,7 @@ function flexSensor(curve, mount, upper, seed, scale) {
     curve.frame(s, mid, mount.follow, upper)
     curve.frame(s - flex.length / 2, start, mount.follow, upper)
     curve.frame(s + flex.length / 2, end, mount.follow, upper)
-    const bend = Math.max(0, angle(end) - angle(start) + mount.wrinkle)
+    const bend = Math.max(0, facing * (angle(end) - angle(start)) + mount.wrinkle)
     memory ??= bend
     memory += (bend - memory) * (1 - Math.exp(-dt / flex.memorySeconds))
     const sensed = bend + flex.hysteresis * scale.hysteresis * (memory - bend)
@@ -369,7 +423,7 @@ function imuSensor(curve, mount, upper, seed, scale) {
 }
 
 function createSensorRig(config, person = {}, fit = 'normal', seed = P.experiment.seed) {
-  if (!CONFIGS.includes(config)) throw new RangeError('Unknown config ' + config)
+  if (!ALL_CONFIGS.includes(config)) throw new RangeError('Unknown config ' + config)
   const fitParams = typeof fit === 'string' ? P.fit[fit] : fit
   if (!fitParams) throw new RangeError('Unknown fit ' + fit)
   const scale = person.scale ?? P.scale
@@ -377,7 +431,9 @@ function createSensorRig(config, person = {}, fit = 'normal', seed = P.experimen
   const isFlex = config.startsWith('flex')
   const sensor = isFlex ? flexSensor : imuSensor
   const make = upper => sensor(curve, mountFor(seed, upper, fitParams, scale), upper, seed, scale)
-  const top = make(true), bottom = config.endsWith('2') && make(false)
+  const top = make(true)
+  const bottom = config === 'flex2r' ? flexSensor(curve, mountFor(seed, false, fitParams, scale), false, seed, scale, -1)
+    : config.endsWith('2') && make(false)
   return {
     sample(pose, acc, dt) {
       curve.update(pose)
@@ -389,13 +445,14 @@ function createSensorRig(config, person = {}, fit = 'normal', seed = P.experimen
   }
 }
 
-Object.assign(core,{CONFIGS,flexRaw,createSensorRig})})();
+Object.assign(core,{CONFIGS,ALL_CONFIGS,FUSION,flexRaw,createSensorRig})})();
 (()=>{
 const { P }=core;
 
 function createDetector(opts = {}) {
   const p = { ...P.detector, ...opts }
   let base, axis, norm, pct, state, elapsed, ready = false
+  let channels = null  // fusion 'any'：每條感測器各自校正，取最大的駝背程度
 
   function calibrate(straight, slouch) {
     ready = false
@@ -405,6 +462,13 @@ function createDetector(opts = {}) {
     if (!n || !slouch.length) return false
     const valid = row => row.length === n && row.every(Number.isFinite)
     if (!straight.every(valid) || !slouch.every(valid)) return false
+    if (p.fusion === 'any' && n > 1) {
+      channels = straight[0].map((_, i) => {
+        const d = createDetector({ ...p, fusion: undefined })
+        return d.calibrate(straight.map(r => [r[i]]), slouch.map(r => [r[i]])) ? d : null
+      })
+      return ready = channels.some(Boolean)
+    }
     const mean = rows => rows[0].map((_, i) => rows.reduce((s, r) => s + r[i], 0) / rows.length)
     base = mean(straight)
     const end = mean(slouch)
@@ -426,9 +490,13 @@ function createDetector(opts = {}) {
     return x
   }
 
+  function level(features) {
+    return Math.min(100, Math.max(0, project(features, base) * 100 / norm))
+  }
+
   function step(features, dt) {
     if (!ready) return { pct: 0, state: 'uncalibrated', buzz: false }
-    const raw = Math.min(100, Math.max(0, project(features, base) * 100 / norm))
+    const raw = channels ? Math.max(...channels.map((d, i) => d ? d.level([features[i]]) : 0)) : level(features)
     pct += p.alpha * (raw - pct)
     let buzz = false
     if (pct <= p.reset + 1e-9 || (state !== 'alert' && pct + 1e-9 < p.threshold)) {
@@ -446,7 +514,7 @@ function createDetector(opts = {}) {
     }
     return { pct, state, buzz }
   }
-  return { calibrate, step }
+  return { calibrate, step, level }
 }
 
 Object.assign(core,{createDetector})})();
@@ -549,7 +617,7 @@ const MOTIONS = {
 Object.assign(core,{calibrationPose,MOTIONS})})();
 (()=>{
 const { P, makePerson, rngFor }=core;
-const { createSensorRig }=core;
+const { createSensorRig, FUSION }=core;
 const { createDetector }=core;
 const { MOTIONS, calibrationPose }=core;
 
@@ -565,7 +633,7 @@ function simulate(config, motion, seed, fitLevel, person, record = false) {
   const action = typeof motion === 'string' ? MOTIONS[motion] : motion
   if (!action) throw new RangeError('Unknown motion ' + motion)
   const rig = createSensorRig(config, person, fitLevel, seed)
-  const detector = createDetector({ minSNR: P.detector.minSNR * person.scale.minSNR })
+  const detector = createDetector({ minSNR: P.detector.minSNR * person.scale.minSNR, fusion: FUSION[config] })
   const rest = [0, 0, 0]
   const samples = pose => Array.from({ length: count }, () => rig.sample(pose, rest, dt))
   const calibrated = detector.calibrate(samples({}), samples(calibrationPose(person)))
@@ -756,9 +824,10 @@ function drawScene(frame,person,mode,config){
   for(const side of [-1,1]){
     ball(at(head,.04,.079*side,.144),.018,.012,.025,shell,basis)
     const shoulder=at(J[15],.058,side*.176,-.012)
-    const reach=side<0?pose.reach:0,swing=-side*Math.sin(phase)*rise
-    const elbow=capture?endpoint(shoulder,side,2,.268):add(shoulder,[.047+reach*.166+swing*.11,side*.033,-.266+.089*reach+.023*rise])
-    const wrist=capture?endpoint(elbow,side,3,.246):add(elbow,mix([.236+.018*reach,-side*.073,.005+.135*reach],[.056+swing*.111,-side*.019,-.233],rise))
+    const arms=pose.arms?.[side]
+    const reach=side<0?(pose.reach??0):0,swing=-side*Math.sin(phase)*rise
+    const elbow=arms?add(shoulder,mul(arms[0],.268)):capture?endpoint(shoulder,side,2,.268):add(shoulder,[.047+reach*.166+swing*.11,side*.033,-.266+.089*reach+.023*rise])
+    const wrist=arms?add(elbow,mul(arms[1],.246)):capture?endpoint(elbow,side,3,.246):add(elbow,mix([.236+.018*reach,-side*.073,.005+.135*reach],[.056+swing*.111,-side*.019,-.233],rise))
     ball(shoulder,.066,.06,.067,shirt)
     tube(shoulder,elbow,.052,.041,shell)
     tube(shoulder,mix(shoulder,elbow,.46),.063,.056,shirt)
@@ -810,6 +879,341 @@ function drawScene(frame,person,mode,config){
   ctx.restore()
 }
 
+// 坐直參考與鏡頭量測。MediaPipe 的座標以影像向下為 y 正向，遠離鏡頭為 z 正向。
+function cameraFeatures(result,upperOnly){
+  const p=result.landmarks?.[0],w=result.worldLandmarks?.[0]
+  if(!p||!w)return null
+  const visible=i=>p[i]&&w[i]&&(p[i].visibility??1)>.48&&p[i].x>.01&&p[i].x<.99&&p[i].y>.01&&p[i].y<.99&&
+    [w[i].x,w[i].y,w[i].z].every(Number.isFinite)
+  if(!visible(11)||!visible(12)||(!visible(7)&&!visible(8)))return null
+  if(!upperOnly&&(!visible(23)||!visible(24)))return null
+  const mid=(a,b)=>['x','y','z'].map(k=>(w[a][k]+w[b][k])/2)
+  const shoulders=mid(11,12),ears=mid(7,8),hips=upperOnly?null:mid(23,24)
+  const dx=w[11].x-w[12].x,dz=w[11].z-w[12].z,width=Math.hypot(dx,dz)
+  if(width<.12||width>.85)return null
+  // 水平面內，肩連線的法向量朝前。視角轉動時跟著人體更新。
+  const pitch=(a,b)=>Math.atan2(((a[0]-b[0])*dz-(a[2]-b[2])*dx)/width,b[1]-a[1])*180/Math.PI
+  const head=pitch(ears,shoulders),trunk=upperOnly?0:pitch(shoulders,hips)
+  const roll=Math.atan2(w[12].y-w[11].y,width)*180/Math.PI
+  const yaw=Math.atan2(dz,dx)*180/Math.PI
+  if(![head,trunk,roll,yaw].every(Number.isFinite)||Math.abs(trunk)>85)return null
+  const arms={}
+  const direction=(i,j)=>{
+    const a=w[i],b=w[j],v=[-(b.z-a.z),b.x-a.x,-(b.y-a.y)]
+    const len=Math.hypot(...v)
+    return len>.03?v.map(x=>x/len):null
+  }
+  for(const [side,i] of [[1,11],[-1,12]]){
+    if(!visible(i+2)||!visible(i+4))continue
+    const limb=[direction(i,i+2),direction(i+2,i+4)]
+    if(limb.every(Boolean))arms[side]=limb
+  }
+  return {head,trunk,roll,yaw,arms}
+}
+function meanReference(frames){
+  const out={}
+  for(const k of ['head','trunk','roll','yaw']){
+    const rad=frames.map(f=>f[k]*Math.PI/180)
+    out[k]=Math.atan2(rad.reduce((s,a)=>s+Math.sin(a),0),rad.reduce((s,a)=>s+Math.cos(a),0))*180/Math.PI
+  }
+  return out
+}
+function cameraPose(f,base,upperOnly){
+  const delta=k=>((f[k]-base[k]+540)%360)-180
+  const bound=(x,l,h)=>Math.min(h,Math.max(l,x))
+  const trunk=delta('trunk'),head=delta('head')
+  // 單鏡頭缺少脊椎節點。以下分配為可視化假設，不能視為量到的椎間角。
+  const flex=bound(upperOnly?head*1.35:(head-trunk)*1.1,-15,55)
+  return {pelvisPitch:upperOnly?0:bound(trunk-flex*.4,-35,55),
+    lumbarFlex:upperOnly?0:flex*.35,thoracicFlex:upperOnly?flex:flex*.65,
+    twist:bound(delta('yaw'),-65,65),sideBend:bound(delta('roll'),-40,40),reach:0}
+}
+// 只計算已標註的穩定片段。每個虛擬感測器分開處理校正失敗。
+function evaluateRange(trials,from,to,expected,hz){
+  if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<=from||typeof expected!=='boolean')throw Error('無效標註')
+  const scores={}
+  for(const [key,r] of Object.entries(trials)){
+    if(to>r.trace.length)throw Error('超出動作範圍')
+    if(!r.calibrated){scores[key]=null;continue}
+    const frames=r.trace.slice(from,to)
+    const positive=frames.filter(f=>f.pct>=40).length
+    // 片段最後一秒超過半數取樣已進入提醒狀態。短片段僅計逐幀。
+    const warned=frames.length<6*hz?null:frames.slice(-hz).filter(f=>f.state==='alert').length>hz/2
+    scores[key]={positive,frames:frames.length,warned}
+  }
+  return scores
+}
+function scoreSummary(rows,key){
+  let tp=0,tn=0,fp=0,fn=0,correct=0,eligible=0,invalid=0
+  for(const row of rows){
+    const m=row.scores[key]
+    if(!m){invalid++;continue}
+    if(row.expected){tp+=m.positive;fn+=m.frames-m.positive}
+    else{fp+=m.positive;tn+=m.frames-m.positive}
+    if(m.warned!==null){eligible++;if(row.expected===m.warned)correct++}
+  }
+  return {tp,tn,fp,fn,correct,eligible,invalid}
+}
+
+const records=[],camVideo=$('cameraVideo'),overlay=$('overlay')
+let stream=null,engine=null,session=0,request=0,watchdog=0,lastVideo=-1,lastSeen=0,lastSample=0
+let recordedTicks=0
+let camLive=null,ref=null,calibration=null,filtered=null,trial=null,referenceId=0,startMark=null,endMark=null
+const inCam=()=>mode==='camera'
+const upper=()=>$('framing').value==='upper'
+const captureId=()=>inCam()?'鏡頭 '+(upper()?'頭肩':'頭肩髖')+' #'+referenceId:'CMU '+clipId
+const scopeId=()=>captureId()+' / '+$('person').value+' / '+$('fit').value
+const theseRows=()=>records.filter(r=>r.scope===scopeId())
+function notify(id,msg,error=false){
+  $(id).textContent=msg;$(id).dataset.error=error
+}
+function guide(){
+  $('guide').textContent=upper()?'近景請讓頭和雙肩入鏡。只依頭相對雙肩的位置推估上背彎曲，低頭也可能觸發，無法觀察骨盆。':'退後讓頭、雙肩和兩側髖部入鏡，略側身。軀幹傾角與頭部相對角用來推估骨盆、腰、胸，無法直接量到脊椎。'
+}
+function table(){
+  const rows=theseRows()
+  const pct=(x,n)=>n?(100*x/n).toFixed(1)+'%':'—'
+  $('scope').textContent=captureId()+' · No. '+$('person').value+' · '+$('fit').selectedOptions[0].textContent
+  $('scoreRows').replaceChildren()
+  for(const [key,name] of Object.entries(names)){
+    const {tp,tn,fp,fn,correct,eligible,invalid}=scoreSummary(rows,key)
+    const tr=document.createElement('tr')
+    for(const v of [name,pct(tp+tn,tp+tn+fp+fn),pct(fp,fp+tn),pct(fn,tp+fn),eligible?correct+' / '+eligible:'—',invalid]){
+      tr.append(Object.assign(document.createElement('td'),{textContent:v}))
+    }
+    $('scoreRows').append(tr)
+  }
+  const pos=rows.filter(r=>r.expected).length
+  $('labelCount').textContent='本組 '+rows.length+' 段 · 不駝背 '+(rows.length-pos)+' / 駝背 '+pos+(rows.length&&(!pos||pos===rows.length)?' · 缺另一類樣本':'')+'。重整清空，CSV 含全部組別。'
+  $('undoScore').disabled=!rows.length;$('saveScore').disabled=!records.length
+}
+function readyToMark(){
+  return !inCam()||!!(ref&&stream&&lastSeen&&!calibration&&!trial&&performance.now()-lastSeen<500)
+}
+function markControls(){
+  $('markYes').disabled=$('markNo').disabled=!readyToMark()
+  $('cancelTrial').hidden=!trial
+  $('zeroCam').disabled=!stream||!engine||!!trial||!!calibration
+  $('fit').disabled=$('person').disabled=!!trial
+  $('device').disabled=$('framing').disabled=!!trial||!!calibration
+}
+function switchJudge(){
+  const visible=inCam()||mode==='capture'
+  $('judge').hidden=!visible
+  $('camBox').hidden=$('camTest').hidden=!inCam()
+  $('clipTest').hidden=mode!=='capture'
+  document.body.classList.toggle('camera',inCam())
+  if(!visible)return
+  if(inCam())$('cameraDock').append($('judge'))
+  else $('clipDock').append($('judge'))
+  guide();table();markControls()
+  startMark=endMark=null;rangeInfo();notify('judgeMsg','')
+}
+function rangeInfo(){
+  $('rangeText').textContent=[startMark,endMark].map(i=>i===null?'—':(i/hz).toFixed(2)+' s').join(' 至 ')
+}
+function mark(expected){
+  if(inCam()){
+    if(!readyToMark())return
+    trial={expected,count:0}
+    document.body.classList.add('blind')
+    $('trialBanner').hidden=false
+    markControls();notify('judgeMsg','請準備姿勢')
+    return
+  }
+  if(startMark===null||endMark===null||endMark<=startMark)
+    return notify('judgeMsg','請依序設定起點和較晚的終點。',true)
+  if(theseRows().some(r=>startMark<r.end&&endMark>r.start))
+    return notify('judgeMsg','這段與已有標註重疊，請縮短範圍或撤銷。',true)
+  addLabel(startMark,endMark,expected,startMark,endMark)
+  startMark=endMark=null;rangeInfo()
+}
+function addLabel(start,end,expected,i,j){
+  const scores=evaluateRange(tries,i,j,expected,hz)
+  records.push({scope:scopeId(),start,end,expected,scores})
+  notify('judgeMsg','已記錄 '+(expected?'駝背':'不駝背')+' '+((end-start)/hz).toFixed(2)+' 秒')
+  table()
+}
+function resetTrial(reason=''){
+  if(trial&&reason)notify('judgeMsg',reason,true)
+  trial=null
+  document.body.classList.remove('blind')
+  $('trialBanner').hidden=true;markControls()
+}
+function sampleTrial(){
+  if(!trial)return
+  const elapsed=trial.count++,remain=11*hz-elapsed
+  const msg=(trial.expected?'駝背':'不駝背')+' · '+(elapsed<3*hz?'準備 '+Math.ceil(3-elapsed/hz):'維持 '+Math.ceil(remain/hz))+' 秒'
+  $('trialBanner').textContent=msg
+  if(trial.count===11*hz){
+    const end=recordedTicks
+    const j=current().trace.length
+    addLabel(end-8*hz,end,trial.expected,j-8*hz,j)
+    resetTrial()
+  }
+}
+function saveScores(){
+  const lines=['group,start_s,end_s,expected_slouch,config,calibrated,positive_frames,frames,alert_at_end']
+  for(const r of records)for(const [key,m] of Object.entries(r.scores)){
+    lines.push([r.scope,r.start/hz,r.end/hz,Number(r.expected),key,Number(!!m),m?.positive??'',m?.frames??'',m?.warned==null?'':Number(m.warned)].join(','))
+  }
+  const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}))
+  const a=document.createElement('a');a.href=url;a.download='slouch-buddy-labels.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+}
+function prepareCameraRig(){
+  camLive=createLive(core,+$('person').value,$('fit').value,person)
+  camLive.step({})
+  tries=camLive.trials;index=0;action={label:'鏡頭估姿'}
+  filtered=null;lastSample=0
+  document.body.classList.add('pending')
+  refresh();$('status').textContent='等待追蹤'
+}
+function stopCamera(message='鏡頭已停止',error=false){
+  session++;cancelAnimationFrame(request);clearInterval(watchdog)
+  if(stream)for(const t of stream.getTracks())t.stop()
+  stream=null;camVideo.srcObject=null;camVideo.removeAttribute('src')
+  if(engine){engine.close();engine=null}
+  lastVideo=-1;lastSeen=lastSample=0;ref=calibration=filtered=null
+  $('device').hidden=true;drawMarks(null)
+  $('feed').hidden=true;$('onCam').disabled=false;$('offCam').disabled=true
+  resetTrial('已中止，未計分')
+  if(inCam())prepareCameraRig()
+  document.body.classList.remove('blind')
+  notify('camMsg',message,error)
+}
+function loseTracking(){
+  if(lastSeen||calibration){
+    lastSeen=0;calibration=null;resetTrial('追蹤中斷，這次不計分')
+    prepareCameraRig()
+  }
+  notify('camMsg',upper()?'請讓頭與雙肩完整入鏡':'請退後，讓頭、雙肩和髖部入鏡',true)
+  $('tracking').textContent='未追蹤';markControls()
+}
+function drawMarks(points){
+  const c=overlay.getContext('2d'),w=overlay.width,h=overlay.height
+  c.clearRect(0,0,w,h)
+  if(!points)return
+  const edges=[[11,12],[7,11],[8,12],[11,13],[13,15],[12,14],[14,16]]
+  if(!upper())edges.push([11,23],[12,24],[23,24])
+  c.lineWidth=3;c.strokeStyle='#65ffcf'
+  for(const [i,j] of edges){
+    const a=points[i],b=points[j]
+    if(a.visibility<.48||b.visibility<.48)continue
+    c.beginPath();c.moveTo(a.x*w,a.y*h);c.lineTo(b.x*w,b.y*h);c.stroke()
+    for(const p of [a,b]){c.fillStyle='#ffbf59';c.beginPath();c.arc(p.x*w,p.y*h,5,0,Math.PI*2);c.fill()}
+  }
+}
+function updateCamera(result,now){
+  const f=cameraFeatures(result,upper())
+  drawMarks(f?result.landmarks[0]:null)
+  if(!f){loseTracking();return}
+  if(lastSeen&&now-lastSeen>500)loseTracking()
+  lastSeen=now
+  $('tracking').textContent=upper()?'頭肩追蹤':'頭肩髖追蹤'
+  if(calibration){
+    calibration.start??=now
+    calibration.frames.push(f)
+    const left=2000-(now-calibration.start)
+    if(left>0){notify('camMsg','保持坐直 '+(left/1000).toFixed(1)+' 秒');return}
+    const baseline=meanReference(calibration.frames)
+    const moving=calibration.frames.filter(v=>Math.abs(v.head-baseline.head)>10||Math.abs(v.trunk-baseline.trunk)>8)
+    if(calibration.frames.length<10||moving.length>calibration.frames.length*.2){
+      calibration={frames:[]};notify('camMsg','請保持穩定，重新計時',true);return
+    }
+    ref=baseline;calibration=null;referenceId++;recordedTicks=0
+    prepareCameraRig();table();notify('judgeMsg','')
+  }
+  markControls()
+  if(!ref){notify('camMsg','已找到人體，請坐直並按校正');return}
+  const target=cameraPose(f,ref,upper())
+  if(!lastSample)lastSample=now-1000/hz
+  const count=Math.floor((now-lastSample)*hz/1000)
+  if(count<1)return
+  for(let n=0;n<count;n++){
+    filtered=Object.fromEntries(Object.entries(target).map(([k,v])=>[k,(filtered?.[k]??0)*.75+v*.25]))
+    camLive.step({...filtered,arms:f.arms});recordedTicks++;sampleTrial()
+  }
+  lastSample+=count*1000/hz
+  document.body.classList.remove('pending')
+  index=current().trace.length-1;refresh()
+  notify('camMsg','追蹤中 · '+(upper()?'頭肩近似':'軀幹近似'))
+}
+function cameraLoop(id){
+  if(id!==session||!stream||!engine)return
+  try{
+    if(camVideo.readyState>=2&&camVideo.currentTime!==lastVideo){
+      lastVideo=camVideo.currentTime
+      const now=performance.now()
+      updateCamera(engine.detectForVideo(camVideo,now),now)
+    }
+    request=requestAnimationFrame(()=>cameraLoop(id))
+  }catch(e){console.error(e);stopCamera('姿勢辨識中斷，請重新開啟鏡頭。',true)}
+}
+async function startCamera(deviceId){
+  if(!inCam()||$('onCam').disabled)return
+  if(!navigator.mediaDevices?.getUserMedia||location.protocol==='file:'){
+    notify('camMsg','請從 GitHub Pages 的 HTTPS 網址開啟。',true);return
+  }
+  const id=++session
+  $('onCam').disabled=true;$('offCam').disabled=false
+  notify('camMsg','請允許相機權限')
+  try{
+    const media=await navigator.mediaDevices.getUserMedia({audio:false,video:{...(deviceId?{deviceId:{exact:deviceId}}:{facingMode:'user'}),width:{ideal:960},height:{ideal:540},frameRate:{ideal:24}}})
+    if(session!==id){media.getTracks().forEach(t=>t.stop());return}
+    stream=media
+    stream.getVideoTracks()[0].onended=()=>{if(session===id)stopCamera('鏡頭連線已結束',true)}
+    $('feed').hidden=false;$('tracking').textContent='準備中'
+    camVideo.srcObject=stream;await camVideo.play()
+    if(session!==id)return
+    const devices=await navigator.mediaDevices.enumerateDevices().catch(()=>[])
+    if(session!==id)return
+    const cameras=devices.filter(d=>d.kind==='videoinput'&&d.deviceId)
+    $('device').replaceChildren(...cameras.map((d,i)=>new Option(d.label||'相機 '+(i+1),d.deviceId)))
+    $('device').value=stream.getVideoTracks()[0].getSettings().deviceId||''
+    $('device').hidden=cameras.length<2
+    overlay.width=camVideo.videoWidth;overlay.height=camVideo.videoHeight
+    notify('camMsg','載入姿勢模型中…')
+    const {PoseLandmarker,FilesetResolver}=await import('./vision/vision_bundle.mjs')
+    const files=await FilesetResolver.forVisionTasks(new URL('./vision',document.baseURI).href)
+    const model=await fetch('https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',{credentials:'omit',referrerPolicy:'no-referrer'})
+    if(!model.ok)throw Error('Model '+model.status)
+    const data=new Uint8Array(await model.arrayBuffer())
+    const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('')
+    if(sha!=='59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a')throw Error('Model hash mismatch')
+    if(session!==id)return
+    const detector=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:data,delegate:'CPU'},runningMode:'VIDEO',numPoses:1})
+    if(session!==id){detector.close();return}
+    engine=detector;markControls()
+    watchdog=setInterval(()=>{if(lastSeen&&performance.now()-lastSeen>550)loseTracking()},200)
+    cameraLoop(id)
+  }catch(e){
+    if(id!==session)return
+    const errors={NotAllowedError:'請允許此網站使用相機，並檢查 macOS 隱私權與安全性 → 相機。',NotFoundError:'找不到攝影機。',NotReadableError:'相機正忙或無法讀取，請關閉其他攝影程式。'}
+    console.error(e);stopCamera(errors[e.name]||'啟動失敗，請檢查網路並使用新版 Chrome 重試。',true)
+  }
+}
+function setupCamera(){
+  $('onCam').onclick=()=>startCamera()
+  $('device').onchange=()=>{const id=$('device').value;stopCamera();startCamera(id)}
+  $('offCam').onclick=()=>stopCamera()
+  $('zeroCam').onclick=()=>{
+    ref=null;calibration={frames:[]};prepareCameraRig();markControls();notify('camMsg','請坐直並保持 2 秒')
+  }
+  $('framing').onchange=()=>{guide();ref=null;lastSeen=0;prepareCameraRig();table();markControls()}
+  $('markStart').onclick=()=>{startMark=index;rangeInfo()}
+  $('markEnd').onclick=()=>{endMark=index+1;rangeInfo()}
+  $('markNo').onclick=()=>mark(false);$('markYes').onclick=()=>mark(true)
+  $('cancelTrial').onclick=()=>resetTrial('已取消，未計分')
+  $('undoScore').onclick=()=>{
+    const prev=theseRows().at(-1)
+    if(prev)records.splice(records.indexOf(prev),1)
+    table();notify('judgeMsg','已撤銷')
+  }
+  $('saveScore').onclick=saveScores
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&inCam())stopCamera('已切到背景，鏡頭已停止。')})
+  window.addEventListener('pagehide',()=>{if(inCam())stopCamera()})
+}
+
 const names={imu2:'雙 IMU',imu1:'單 IMU',flex2:'雙 Flex',flex1:'單 Flex'},hz=core.P.experiment.hz
 let preview=true,mode='playback',clipId='13_05',live,liveKey,liveTime,liveTimer,action
 let poseNow={pelvisPitch:0,lumbarFlex:0,thoracicFlex:0,twist:0,sideBend:0,reach:0}
@@ -828,6 +1232,8 @@ function run(){
   person=core.makePerson(seed)
   const key=seed+'-'+fitLevel
   if(key!==liveKey){live=null;liveKey=key}
+  switchJudge()
+  if(inCam()){prepareCameraRig();return}
   if(mode==='custom'){
     live??=createLive(core,seed,fitLevel,person)
     tries=live.trials
@@ -866,7 +1272,7 @@ function plot(){
 }
 function render(){drawScene(current().trace[index],person,mode==="playback"?motion:mode,config)}
 function refresh(){
-  const r=current(),f=r.trace[index],end=+$('seek').max,expect=action.shouldBuzz,manual=mode==="custom"
+  const r=current(),f=r.trace[index],end=+$('seek').max,expect=action.shouldBuzz,manual=mode==="custom"||inCam()
   $('seek').value=index
   $('clock').textContent=f.t.toFixed(2)+' / '+String((end+1)/hz)+' s'
   if(!playing)stop()
@@ -897,6 +1303,7 @@ function refresh(){
   $('result').textContent='整段結果　'+(!r.calibrated?'校正失敗，無法判斷':r.buzzed?(expect?'成功提醒':'誤報'):(expect?'漏報':'維持安靜'))
   if(mode==='capture')$('result').textContent=!r.calibrated?'校正失敗':r.buzzed?'整段有觸發提醒，未判定正誤':'整段未觸發提醒，未判定正誤'
   if(manual)$('result').textContent=r.calibrated?'累計提醒 '+r.buzzes+' 次　·　'+states[f.state]:'校正失敗，請更換體型或貼合度'
+  if(inCam()&&document.body.classList.contains('pending'))$('status').textContent='等待追蹤'
   render();plot()
 }
 for(let i=1;i<=200;i++)$('person').add(new Option('No. '+String(i).padStart(3,'0'),i))
@@ -963,16 +1370,18 @@ function sampleLive(){
 document.addEventListener('visibilitychange',()=>{liveTime=performance.now()})
 function setMode(next){
   if(next===mode)return
+  if(inCam())stopCamera()
+  document.body.classList.remove('pending')
   mode=next
-  for(const id of ['playback','capture','custom'])$(id).setAttribute('aria-pressed',next===id)
-  $('manual').hidden=next!=='custom';$('timeline').hidden=next==='custom'
+  for(const id of ['playback','capture','custom','camera'])$(id).setAttribute('aria-pressed',next===id)
+  $('manual').hidden=next!=='custom';$('timeline').hidden=next==='custom'||inCam()
   $('actions').hidden=next!=='playback'
   $('credits').hidden=$('clipList').hidden=next!=='capture'
   document.body.classList.toggle('live',next==='custom')
   index=hz*(next==='capture'?clips[clipId].preview:motion==='reach'?2:5)
   preview=true;run()
 }
-for(const id of ['playback','capture','custom'])$(id).onclick=()=>setMode(id)
+for(const id of ['playback','capture','custom','camera'])$(id).onclick=()=>setMode(id)
 for(const [id,clip] of Object.entries(clips)){
   const b=document.createElement('button');b.dataset.id=id;b.textContent=clip.label
   b.onclick=()=>{clipId=id;index=hz*clip.preview;preview=true;run()}
@@ -1015,6 +1424,7 @@ for(const key of ['straight','mixed','upper','lumbar','lean']){
   }
   $('presets').append(b)
 }
+setupCamera()
 syncControls(true)
 run()
 new ResizeObserver(()=>{render();plot()}).observe(view)
