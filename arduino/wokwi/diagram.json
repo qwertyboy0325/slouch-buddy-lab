@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "author": "Slouch Buddy",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-arduino-uno",
+      "id": "uno",
+      "top": -88,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "cal",
+      "top": -184,
+      "left": 63,
+      "attrs": {
+        "color": "green",
+        "key": "C",
+        "label": "D2 CAL"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led",
+      "top": -196,
+      "left": 188,
+      "attrs": {
+        "color": "orange"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": -139,
+      "left": 137,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "upper",
+      "top": 187,
+      "left": 18,
+      "attrs": {
+        "accelY": "0.8",
+        "accelZ": "0.6"
+      }
+    },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "waist",
+      "top": 187,
+      "left": 225,
+      "attrs": {
+        "accelY": "1",
+        "accelZ": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "upperLabel",
+      "top": 196,
+      "left": 112,
+      "attrs": {
+        "text": "← 上背"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "waistLabel",
+      "top": 217,
+      "left": 123,
+      "attrs": {
+        "text": "腰帶 →"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "pwmLabel",
+      "top": -192,
+      "left": 226,
+      "attrs": {
+        "text": "D3 · PWM LED"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "note",
+      "top": -18,
+      "left": -100,
+      "attrs": {
+        "text": "上背 (左)\n調 Accel Z\n0 坐直\n0.6 駝背"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "uno:2",
+      "cal:1.r",
+      "green",
+      [
+        "v-62",
+        "h-80"
+      ]
+    ],
+    [
+      "cal:2.l",
+      "uno:GND.1",
+      "black",
+      [
+        "h-15",
+        "v34",
+        "h67"
+      ]
+    ],
+    [
+      "uno:3",
+      "led:A",
+      "purple",
+      [
+        "v-20",
+        "h-19"
+      ]
+    ],
+    [
+      "led:C",
+      "r1:2",
+      "black",
+      [
+        "v10"
+      ]
+    ],
+    [
+      "r1:1",
+      "uno:GND.1",
+      "black",
+      [
+        "h-17"
+      ]
+    ],
+    [
+      "uno:5V",
+      "upper:VCC",
+      "red",
+      [
+        "v18",
+        "h-142"
+      ]
+    ],
+    [
+      "uno:GND.2",
+      "upper:GND",
+      "black",
+      [
+        "v28",
+        "h-142"
+      ]
+    ],
+    [
+      "uno:A5",
+      "upper:SCL",
+      "orange",
+      [
+        "v38",
+        "h-207"
+      ]
+    ],
+    [
+      "uno:A4",
+      "upper:SDA",
+      "blue",
+      [
+        "v48",
+        "h-187"
+      ]
+    ],
+    [
+      "uno:5V",
+      "waist:VCC",
+      "red",
+      [
+        "v18",
+        "h48"
+      ]
+    ],
+    [
+      "uno:GND.2",
+      "waist:GND",
+      "black",
+      [
+        "v28",
+        "h48"
+      ]
+    ],
+    [
+      "uno:A5",
+      "waist:SCL",
+      "orange",
+      [
+        "v38",
+        "h-10"
+      ]
+    ],
+    [
+      "uno:A4",
+      "waist:SDA",
+      "blue",
+      [
+        "v48",
+        "h10"
+      ]
+    ],
+    [
+      "upper:AD0",
+      "upper:GND",
+      "black",
+      [
+        "v-17",
+        "h48"
+      ]
+    ],
+    [
+      "waist:AD0",
+      "waist:VCC",
+      "red",
+      [
+        "v-17",
+        "h57.6"
+      ]
+    ]
+  ],
+  "serialMonitor": {
+    "display": "always",
+    "newline": "lf"
+  }
+}
