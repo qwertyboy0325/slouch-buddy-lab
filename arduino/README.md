@@ -2,6 +2,15 @@
 
 [直接在 Wokwi 執行](https://wokwi.com/projects/483447921576991745) · [完整開機校正與模擬故障](https://qwertyboy0325.github.io/slouch-buddy-lab/arduino/) · [採購清單](https://github.com/qwertyboy0325/slouch-buddy-lab/blob/main/arduino/BOM.md)
 
+## Arduino Uno R3 實機版
+
+**[下載 Uno R3 程式與接線圖（ZIP）](https://qwertyboy0325.github.io/slouch-buddy-lab/arduino/SlouchBuddy-Uno-R3.zip)** · [接線圖 PDF](Uno-R3-wiring.pdf) · [燒錄與校正說明](UNO-R3.md)
+
+解壓縮後，在 Arduino IDE 選擇 Arduino Uno，序列監控設為 115200。請保留各程式資料夾裡的 `imu.h` 和 `sketch.yaml`。
+
+- [正式程式](hardware/slouch_buddy_imu/slouch_buddy_imu.ino) 用於實機展示，開機時會進行坐直與駝背校正。
+- [感測器測試](hardware/imu_check/imu_check.ino) 用於先測試兩片 MPU6050，測完再上傳正式程式。
+
 ## Wokwi 課堂示範
 
 1. 按綠色播放鍵，若序列監控擋住感測器，在電路區縮小檢視。左邊上背 MPU6050 預設 36.87°，右邊腰部 0°。示範版預載坐直和駝背參考角度，兩個角度的即時讀數來自 Wokwi I²C。

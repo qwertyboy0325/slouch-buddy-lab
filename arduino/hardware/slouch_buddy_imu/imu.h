@@ -4,7 +4,7 @@
 #pragma once
 #include <Wire.h>
 
-const byte UPPER_ADDR = 0x68;        // upper back: AD0 left open (or to GND)
+const byte UPPER_ADDR = 0x68;        // upper back: AD0 to GND
 const byte LOWER_ADDR = 0x69;        // waistband:  AD0 to 3.3V
 const float ACC_LSB = 8192.0;        // +-4 g
 const float GYRO_LSB = 65.5;         // +-500 deg/s

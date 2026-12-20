@@ -1,15 +1,17 @@
 // Slouch Buddy (two MPU6050) — IC417 posture vest
 //
-// Wiring (Arduino Uno / Nano):
+// Target: Arduino Uno R3 (ATmega328P, arduino:avr:uno).
+// Wiring by Uno pin labels:
 //   Both MPU6050 (GY-521 boards): check regulator before 5V supply; common GND.
 //   SDA -> A4, SCL -> A5 via bidirectional 3.3V/5V level shifter.
-//   Waist board only:             AD0 -> 3.3V  (not 5V)
+//   Upper AD0 -> GND (0x68), waist AD0 -> 3.3V (0x69). Never use 5V on AD0.
 //   D3  SIG of active-high 1027 PWM vibration module with silicone pad
 //   D2  Push button to GND
 //   D13 Onboard LED: lit during calibration, blinks if calibration or a sensor failed
 //
 // Behaviour:
-//   1. Power-on or button: sit straight 3 s -> 1 buzz, slouch 3 s -> 2 buzzes.
+//   1. Power-on or button: hold each pose for 4 s (1 s settling + 3 s averaging).
+//      Sit straight until 1 buzz, then slouch until 2 buzzes.
 //   2. Slouch level 0 % (straight) .. 100 % (your slouch) from the angle between the boards,
 //      so leaning forward with a straight back does not count.
 //   3. >= 40 % for 5 s -> one breath, then 30 s from completion. Back to <= 20 % -> reset.
@@ -18,7 +20,7 @@
 
 const int MOTOR_PIN = 3;
 const int BUTTON_PIN = 2;
-const int LED_PIN = 13;
+const int LED_PIN = LED_BUILTIN;  // Uno R3: D13
 
 const int ENTER_PCT = 40;
 const int EXIT_PCT = 20;
