@@ -37,3 +37,4 @@ td button{font-size:13px;padding:4px 9px;min-height:32px;margin-right:6px}
 #recommend,#notice{font-size:14px;font-weight:600}footer{padding:3px 5px}
 @media(max-width:860px){main{padding:16px 12px}.grid{grid-template-columns:1fr}.stage{min-height:300px}section{padding:16px}header{gap:14px;margin-bottom:14px}h1{font-size:21px}.readings b{font-size:17px}}
 @media(max-width:520px){.row{gap:6px}nav{gap:14px}section{padding:13px;border-radius:14px}button,.file,select{padding:8px 9px}.stage{min-height:256px}#seek{order:5;flex-basis:100%}output{font-size:12px}.legend{gap:6px;font-size:12px}.readings div{padding:9px 5px}.readings b{font-size:15px}#chart{height:138px}h2{font-size:16px}}
+#workspace[inert]{opacity:.45;pointer-events:none}#loading{padding:12px 14px;background:#d9f3e6;border-radius:10px;font-weight:650}

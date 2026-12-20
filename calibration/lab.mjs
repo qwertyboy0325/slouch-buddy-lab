@@ -342,3 +342,5 @@ $('importLabels').onchange=async e=>{
 }
 $('report').onclick=()=>download('report',['source,group,method,n,tp,tn,fp,fn,accuracy,recall,false_positive_rate,balanced_accuracy,enter_pct,exit_pct,hold_s',...stats.map(s=>[synthetic?'demo':'recording',...s].join(','))].join('\n'))
 evaluate()
+$('workspace').removeAttribute('inert')
+$('loading').remove()

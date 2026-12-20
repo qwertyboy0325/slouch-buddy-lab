@@ -8,6 +8,8 @@
 <main>
 <header><div class="row"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#10584f"/><path d="M19 9Q32 17 20 23Q14 26 22 35" fill="none" stroke="#9df1ce" stroke-width="3"/><circle cx="19" cy="9" r="4" fill="#ffb576"/><circle cx="22" cy="35" r="3" fill="white"/></svg><div><small>SLOUCH BUDDY　/　IC417</small><h1>真人校正實驗室</h1></div></div>
 <nav><a href="../">3D 姿態</a><a href="../arduino/">電路模擬</a><a href="../arduino/SlouchBuddy-Uno-R3.zip" download>下載 Uno 韌體 ↓</a></nav></header>
+<p id="loading" role="status">正在載入校正工具… 若未完成，請確認網路後重新整理。</p>
+<div id="workspace" inert>
 <div class="row intro"><span>用側面影片標註動作，檢查背心何時提醒。影片和紀錄只在本機處理。</span><button id="demo">試用示範資料</button></div>
 <details><summary>第一次使用？查看錄影與校正步驟</summary>
 <ol><li>上傳新版 slouch_buddy_imu，關閉 Arduino IDE 序列監控。手機固定側拍，耳、肩、髖與 Uno 板載 L 燈都要入鏡。先取得受測者同意。</li>
@@ -61,5 +63,6 @@
 <details><summary>評分方式與限制</summary><p>按 Uno 記錄的百分比與時間依序重播。觸發 25–65%、復位 10–30%（低於觸發），每 5 個百分點一格，持續 3–6 秒。以調參組的平衡準確率最高為準，同分優先接近 40%、20%、5 秒的設定。驗證組不參與選參數。偵測率分母為應提醒片段，誤報率分母為不應提醒片段。無分母顯示 —。</p>
 <p>建議值不會寫入 Uno。標註來自人工觀察，單鏡頭骨架只能參考側面姿勢。跨人測試請另錄新檔，避免把同一人的片段分數當成所有人都適用的結果。</p></details>
 </section>
+</div>
 <footer>資料留在這個分頁，重整前請分別儲存感測與標註 CSV。開啟骨架會向 Google 下載 MediaPipe 模型，影片不會送出。</footer>
 </main><script type="module" src="./lab.mjs"></script></html>
