@@ -15,7 +15,7 @@ struct Imu;
 //   Upper AD0 -> GND (0x68), waist AD0 -> 3.3V (0x69). Never use 5V on AD0.
 //   D3  SIG of active-high 1027 PWM vibration module with silicone pad
 //   D2  Push button to GND
-//   D13 Onboard LED: lit during calibration, blinks if calibration or a sensor failed
+//   D13 Onboard LED: solid during calibration, three sync flashes on success, continuous blink on fault
 //
 // Behaviour:
 //   1. Power-on or button: hold each pose for 4 s (1 s settling + 3 s averaging).
@@ -140,6 +140,20 @@ bool buttonArmed = true;                   // one calibration per press
 unsigned long slouchStartMs = 0, lastBuzzMs = 0, lastSampleMs = 0;
 byte badSamples = 0;
 
+// Film the first rising edge after calibration. Keep D3 and the 20 Hz loop running.
+// A sync value of 1, 2 or 3 identifies each 200 ms LED pulse, 0 is dark.
+bool syncing = false;
+unsigned long syncStartMs = 0;
+byte syncPulse(unsigned long now) {
+  if (!syncing) return 0;
+  unsigned long t = now - syncStartMs;
+  if (t >= 1700) syncing = false;
+  byte pulse = (t >= 500 && t < 1700 && (t - 500) % 400 < 200)
+                 ? 1 + (t - 500) / 400 : 0;
+  digitalWrite(LED_PIN, pulse ? HIGH : LOW);
+  return pulse;
+}
+
 // One non-blocking PWM swell. Adjust the peak after trying the actual motor and pad.
 const unsigned long RISE_MS = 1000, FALL_MS = 1400;
 const byte PEAK_PWM = 245;
@@ -228,6 +242,8 @@ void calibrate() {
   state = UPRIGHT;
   badSamples = 0;
   digitalWrite(LED_PIN, LOW);
+  syncing = calibrated;
+  syncStartMs = millis();
 }
 
 int slouchPercent(float bend) {
@@ -281,6 +297,7 @@ void loop() {
     return;  // a lost sensor must never look like a slouch
   }
   badSamples = 0;
+  byte pulse = syncPulse(now);
   smoothed = 0.8 * smoothed + 0.2 * bend;
   int pct = slouchPercent(smoothed);
 
@@ -315,6 +332,8 @@ void loop() {
 
   Serial.print(F("upper=")); Serial.print(imuPitch(upperImu), 1);
   Serial.print(F(" waist=")); Serial.print(imuPitch(lowerImu), 1);
+  Serial.print(F(" ms=")); Serial.print(now);
+  Serial.print(F(" sync=")); Serial.print((int)pulse);
   Serial.print(F(" pct=")); Serial.print(pct);
   Serial.print(F(" pwm=")); Serial.print((int)duty);
   Serial.print(F(" state=")); Serial.println(state);

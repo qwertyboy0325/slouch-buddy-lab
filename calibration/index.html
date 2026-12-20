@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self' https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task; media-src blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>真人校正實驗室 · Slouch Buddy</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="lab.css">
+<main>
+<header><div class="row"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#10584f"/><path d="M19 9Q32 17 20 23Q14 26 22 35" fill="none" stroke="#9df1ce" stroke-width="3"/><circle cx="19" cy="9" r="4" fill="#ffb576"/><circle cx="22" cy="35" r="3" fill="white"/></svg><div><small>SLOUCH BUDDY　/　IC417</small><h1>真人校正實驗室</h1></div></div>
+<nav><a href="../">3D 姿態</a><a href="../arduino/">電路模擬</a><a href="../arduino/SlouchBuddy-Uno-R3.zip" download>下載 Uno 韌體 ↓</a></nav></header>
+<div class="row intro"><span>用側面影片標註動作，檢查背心何時提醒。影片和紀錄只在本機處理。</span><button id="demo">試用示範資料</button></div>
+<details><summary>第一次使用？查看錄影與校正步驟</summary>
+<ol><li>上傳新版 slouch_buddy_imu，關閉 Arduino IDE 序列監控。手機固定側拍，耳、肩、髖與 Uno 板載 L 燈都要入鏡。先取得受測者同意。</li>
+<li>先錄影，再用電腦版 Chrome 連接 Uno。若未自動校正，按一下 D2。坐直到短震一次，駝背到短震兩次，再回正。錄到 L 燈三次短閃才開始動作。</li>
+<li>坐直、駝背、挺背前傾、伸手各做 10 秒。每段之間回正到提醒解除，做三輪，保留一輪驗證。每次換人或重新校正都另存 CSV。</li>
+<li>停止記錄並下載 CSV。傳影片到 Mac，匯入後停在第一次亮燈，按「對齊這一幀」。若沒拍到同步事件，請重錄。標註時依影片獨立判斷，避免照抄感測結果。</li></ol>
+</details>
+<section><div class="top"><h2><i>01</i> 取得資料</h2><strong id="source">待匯入</strong></div>
+<div class="row"><button class="primary" id="connect">連接 Uno 並記錄</button><button id="saveRaw" disabled>存感測 CSV</button><label class="file">匯入 CSV / TXT<input id="data" type="file" accept=".txt,.csv,.log"></label><label class="file">匯入手機影片<input id="movie" type="file" accept="video/*,.mp4,.mov"></label><button id="clear">清空</button></div>
+<p id="help"></p><p id="message" role="status"></p></section>
+<section><div class="top"><h2><i>02</i> 同步與回放</h2><strong id="aligned">尚未對齊</strong></div>
+<div class="grid">
+<div class="stage">
+<video muted playsinline preload="auto" id="video" hidden></video><canvas id="overlay" hidden></canvas>
+<div id="placeholder"><svg viewBox="0 0 360 210" aria-label="固定手機拍攝坐姿側面示意圖">
+<path d="M26 187H334M65 187L101 117L133 187M100 117V95M193 103V151H260M201 151V187M253 151V187" fill="none" stroke="#658982" stroke-width="3"/>
+<path d="M112 90L240 17M112 90L246 173" stroke="#63988b" stroke-dasharray="4 5"/>
+<rect x="88" y="66" width="24" height="43" rx="5" fill="#92e2c4"/><circle cx="105" cy="73" r="3" fill="#163a37"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path id="legs" d="M220 140L272 140L275 182H295" stroke="#82b0a7" stroke-width="12"/>
+<path id="back" stroke="#acebd4" stroke-width="18" d="M220 140Q217 105 224 71L227 52"/>
+<path id="arm" stroke="#72bbae" stroke-width="9" d="M224 71L240 110L280 109"/></g>
+<circle id="head" cx="231" cy="42" r="17" fill="#ffe3c6"/><g fill="#ffac64"><circle id="ear" cx="229" cy="42" r="4"/><circle id="shoulder" cx="224" cy="71" r="4"/><circle cx="220" cy="140" r="4"/></g></svg>
+<span id="caption">手機側拍 · 耳、肩、髖與 L 燈入鏡</span></div>
+</div>
+<div class="side">
+<div class="readings"><div>上背<b id="upper">—</b></div><div>骨盆<b id="waist">—</b></div><div>駝背程度<b id="pct">—</b></div><div>Uno 狀態<b id="phase">—</b></div></div>
+<div class="row"><button id="pose" disabled>顯示影片骨架</button><span id="poseInfo">選用 · 耳肩髖側面參考</span></div>
+<div class="sync"><b>在影片中找到 L 燈亮起的第一幀</b>
+<div class="row"><select id="pulse" aria-label="同步事件"><option value="1">第 1 閃</option><option value="2">第 2 閃</option><option value="3">第 3 閃</option></select><button id="align" class="primary" disabled>對齊這一幀</button></div>
+<div class="row"><label>時間差 <input id="offset" type="number" step="0.001" value="0"> 秒</label><button id="apply">套用</button></div>
+<small id="anchor">影片秒數 ＝ Uno 毫秒 ÷ 1000 ＋ 時間差</small></div>
+</div></div>
+<div class="row player"><button id="play" class="primary">播放</button><button id="prev" aria-label="後退 0.033 秒">− 1/30 s</button><button id="next" aria-label="前進 0.033 秒">＋ 1/30 s</button><input type="range" min="0" max="0" step=".001" value="0" id="seek" aria-label="影片進度"><output id="clock">0.00 / 0.00 s</output></div>
+<div class="row legend"><span>● 駝背 %</span><span>● 上背 °</span><span>● 骨盆 °</span><span>▰ 提醒中</span><span id="motor"></span></div>
+<canvas id="chart" aria-label="感測曲線，點擊可跳轉到該時間"></canvas>
+<small id="coverage"></small>
+</section>
+<section><div class="top"><h2><i>03</i> 標註動作</h2><button id="exportLabels">存標註 CSV</button></div>
+<p>先選取姿勢穩定的片段，再判斷該段是否應出現提醒。請把驗證片段留給最後評估。</p>
+<div class="row"><button id="in">取起點</button><input aria-label="起點秒" id="from" type="number" min="0" step=".01" value="0"><button id="out">取終點</button><input aria-label="終點秒" id="to" type="number" min="0" step=".01" value="10">
+<select id="action" aria-label="動作"><option>坐直</option><option>駝背</option><option>自然駝背</option><option>輕度駝背</option><option>挺背前傾</option><option>伸手</option><option>低頭</option><option>轉身</option><option>短暫彎腰</option><option>其他</option></select>
+<select id="expected" aria-label="預期"><option value="0">不應提醒</option><option value="1">應提醒</option></select>
+<select id="group" aria-label="資料用途"><option value="fit">調參組</option><option value="test">驗證組</option></select><button id="add" class="primary">加入片段</button></div>
+<div class="row"><label class="file">載入標註<input type="file" accept=".csv" id="importLabels"></label><small id="notice" role="status"></small></div>
+<div class="scroll"><table><thead><tr><th>影片秒數</th><th>動作</th><th>用途</th><th>預期</th><th>Uno</th><th>候選</th><th>操作</th></tr></thead><tbody id="clips"></tbody></table></div>
+</section>
+<section><div class="top"><h2><i>04</i> 檢查準確度</h2><button id="report">下載比較 CSV</button></div>
+<p>每段算一次。只要出現過提醒狀態 2 就算陽性，包含兩次震動之間的等待。缺資料或跨越超過 150 ms 斷點的片段不計。</p>
+<div class="row"><button class="primary" id="tune">搜尋提醒參數</button><span id="recommend">調參組至少要有一段應提醒和一段不應提醒。</span></div>
+<div class="scroll"><table><thead><tr><th>組別</th><th>來源</th><th>片段</th><th>準確率</th><th>偵測率</th><th>誤報率</th><th>漏報</th><th>誤報</th></tr></thead><tbody id="scores"></tbody></table></div>
+<details><summary>評分方式與限制</summary><p>按 Uno 記錄的百分比與時間依序重播。觸發 25–65%、復位 10–30%（低於觸發），每 5 個百分點一格，持續 3–6 秒。以調參組的平衡準確率最高為準，同分優先接近 40%、20%、5 秒的設定。驗證組不參與選參數。偵測率分母為應提醒片段，誤報率分母為不應提醒片段。無分母顯示 —。</p>
+<p>建議值不會寫入 Uno。標註來自人工觀察，單鏡頭骨架只能參考側面姿勢。跨人測試請另錄新檔，避免把同一人的片段分數當成所有人都適用的結果。</p></details>
+</section>
+<footer>資料留在這個分頁，重整前請分別儲存感測與標註 CSV。開啟骨架會向 Google 下載 MediaPipe 模型，影片不會送出。</footer>
+</main><script type="module" src="./lab.mjs"></script></html>

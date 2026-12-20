@@ -4,6 +4,8 @@
 
 ## Arduino Uno R3 實機版
 
+[真人校正實驗室](https://qwertyboy0325.github.io/slouch-buddy-lab/calibration/) 支援手機影片、USB 序列記錄、動作標註和提醒門檻比較。請重新上傳含 ms 和 sync 的正式程式，錄影時拍到校正成功後的三次短閃。
+
 **[下載 Uno R3 程式與接線圖（ZIP）](https://qwertyboy0325.github.io/slouch-buddy-lab/arduino/SlouchBuddy-Uno-R3.zip)** · [接線圖 PDF](Uno-R3-wiring.pdf) · [燒錄與校正說明](UNO-R3.md)
 
 解壓縮後，在 Arduino IDE 選擇 Arduino Uno，序列監控設為 115200。請保留各程式資料夾裡的 `imu.h` 和 `sketch.yaml`。
