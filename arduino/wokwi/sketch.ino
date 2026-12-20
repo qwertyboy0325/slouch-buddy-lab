@@ -22,7 +22,7 @@ struct Imu;
 //      Sit straight until 1 buzz, then slouch until 2 buzzes.
 //   2. Slouch level 0 % (straight) .. 100 % (your slouch) from the angle between the boards,
 //      so leaning forward with a straight back does not count.
-//   3. >= 40 % for 5 s -> one breath, then 30 s from completion. Back to <= 20 % -> reset.
+//   3. >= 40 % for 5 s -> one breath, then 30 s from completion. At <= 20 % reset posture immediately, finish the current breath.
 
 // Two MPU6050 boards on one I2C bus. Keep this file identical in slouch_buddy_imu and imu_check.
 // Mount each board FLAT against the body with the chip side facing OUT (away from the body).
@@ -156,7 +156,10 @@ byte syncPulse(unsigned long now) {
 
 // One non-blocking PWM swell. Adjust the peak after trying the actual motor and pad.
 const unsigned long RISE_MS = 1000, FALL_MS = 1400;
-const byte PEAK_PWM = 245;
+const unsigned long RAMP_MS = 300;
+const int CAL_BUZZ_MS = 500;
+const byte RAMP_PWM = 160, PEAK_PWM = 245;
+
 bool breathing = false;
 unsigned long breathStart = 0;
 byte duty = 0;
@@ -175,8 +178,15 @@ void updateBreath(unsigned long now) {
     lastBuzzMs = now;
     return;
   }
-  byte level = elapsed < RISE_MS ? PEAK_PWM * elapsed / RISE_MS
-                  : PEAK_PWM * (RISE_MS + FALL_MS - elapsed) / FALL_MS;
+  // Continuous two-stage rise. No full-power step at the beginning.
+  byte level;
+  if (elapsed < RAMP_MS) {
+    level = RAMP_PWM * elapsed / RAMP_MS;
+  } else if (elapsed < RISE_MS) {
+    level = RAMP_PWM + (PEAK_PWM - RAMP_PWM) * (elapsed - RAMP_MS) / (RISE_MS - RAMP_MS);
+  } else {
+    level = PEAK_PWM * (RISE_MS + FALL_MS - elapsed) / FALL_MS;
+  }
   if (level != duty) {
     duty = level;
     analogWrite(MOTOR_PIN, duty);
@@ -220,7 +230,7 @@ void calibrate() {
     ok = averageBend(baseline);
   }
   if (ok) {
-    buzz(1, 150);
+    buzz(1, CAL_BUZZ_MS);
     Serial.println(F("Calibrate: now slouch..."));
     ok = averageBend(slouchBend);
   }
@@ -231,7 +241,7 @@ void calibrate() {
     Serial.print(F(" Slouch=")); Serial.println(slouchBend, 1);
     if (slouchBend - baseline >= MIN_CAL_DIFF) {
       calibrated = true;
-      buzz(2, 150);
+      buzz(2, CAL_BUZZ_MS);
     } else if (slouchBend - baseline <= -MIN_CAL_DIFF) {
       Serial.println(F("Calibration FAILED: angle went the wrong way. Boards swapped, or chip side facing the body?"));
     } else {
@@ -249,6 +259,40 @@ void calibrate() {
 int slouchPercent(float bend) {
   float pct = (bend - baseline) * 100.0 / (slouchBend - baseline);
   return constrain((int)round(pct), 0, 100);
+}
+
+void startBreath(unsigned long now) {
+  breathing = true;
+  breathStart = now;
+  updateBreath(now);
+}
+
+void updatePosture(unsigned long now, int pct) {
+  switch (state) {
+    case UPRIGHT:
+      if (pct >= ENTER_PCT) {
+        state = SLOUCH_PENDING;
+        slouchStartMs = now;
+      }
+      break;
+
+    case SLOUCH_PENDING:
+      if (pct < ENTER_PCT) {
+        state = UPRIGHT;
+      } else if (now - slouchStartMs >= HOLD_MS) {
+        state = SLOUCHING;
+        startBreath(now);
+      }
+      break;
+
+    case SLOUCHING:
+      if (pct <= EXIT_PCT) {
+        state = UPRIGHT;  // PWM runs to completion unless a fault or recalibration stops it.
+      } else if (!breathing && now - lastBuzzMs >= REPEAT_MS) {
+        startBreath(now);
+      }
+      break;
+  }
 }
 
 void setup() {
@@ -301,34 +345,7 @@ void loop() {
   smoothed = 0.8 * smoothed + 0.2 * bend;
   int pct = slouchPercent(smoothed);
 
-  switch (state) {
-    case UPRIGHT:
-      if (pct >= ENTER_PCT) {
-        state = SLOUCH_PENDING;
-        slouchStartMs = now;
-      }
-      break;
-
-    case SLOUCH_PENDING:
-      if (pct < ENTER_PCT) {
-        state = UPRIGHT;
-      } else if (now - slouchStartMs >= HOLD_MS) {
-        state = SLOUCHING;
-        breathing = true;
-        breathStart = now;
-      }
-      break;
-
-    case SLOUCHING:
-      if (pct <= EXIT_PCT) {
-        stopBreath();
-        state = UPRIGHT;
-      } else if (!breathing && now - lastBuzzMs >= REPEAT_MS) {
-        breathing = true;
-        breathStart = now;
-      }
-      break;
-  }
+  updatePosture(now, pct);
 
   Serial.print(F("upper=")); Serial.print(imuPitch(upperImu), 1);
   Serial.print(F(" waist=")); Serial.print(imuPitch(lowerImu), 1);
